@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Segue
+Description=Monochrome Arch Linux splash with a low password field and progress bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/segue
+ScriptFile=/usr/share/plymouth/themes/segue/segue.script

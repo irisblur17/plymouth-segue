@@ -1,0 +1,254 @@
+# Segue for Plymouth
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+# Layout units are pixels on a 3840 x 2160 canvas. Source PNGs are 2x.
+fun px(value) {
+    return Math.Max(1, Math.Int(value * scale + 0.5));
+}
+
+fun asset(name) {
+    source = Image(name + ".png");
+    return source.Scale(px(source.GetWidth() / 2), px(source.GetHeight() / 2));
+}
+
+fun place(image, left, middle, layer) {
+    item = Sprite(image);
+    item.SetPosition(Math.Int(left), Math.Int(middle - image.GetHeight() / 2), layer);
+    item.SetOpacity(0);
+    return item;
+}
+
+fun label(text, size, limit) {
+    original = Image.Text(text, 0.82, 0.82, 0.84, 1, "Sans " + px(size), "center");
+    if (original.GetWidth() > limit) {
+        ratio = limit / original.GetWidth();
+        return original.Scale(limit, Math.Max(1, Math.Int(original.GetHeight() * ratio)));
+    }
+    return original;
+}
+
+fun caption(item, text, y) {
+    item.SetOpacity(0);
+    if (text == "" || !text) return;
+    line = label(text, 23, Math.Int(screen_w * 0.85));
+    item.SetImage(line);
+    item.SetPosition(Math.Int(center - line.GetWidth() / 2), Math.Int(y - line.GetHeight() / 2), 8);
+    item.SetOpacity(1);
+}
+
+# The disk prompt is independent of the progress callbacks. Plymouth owns input.
+dialog = "none";
+request = "";
+count = 0;
+answer = "";
+notice = "";
+max_dots = 15;
+field_opacity = 0;
+first_disk = "";
+show_disk_name = 0;
+
+fun starts_with(text, prefix) {
+    for (offset = 0; String(prefix).CharAt(offset); offset++) {
+        if (String(text).CharAt(offset) != String(prefix).CharAt(offset)) return 0;
+    }
+    return 1;
+}
+
+fun disk_caption(prompt) {
+    if (!prompt || prompt == "Enter Disk Password") return "";
+    if (show_disk_name) return prompt;
+    # Keep extra volumes and special requests distinct from the first unlock.
+    if (first_disk == "" && starts_with(prompt, "Please enter passphrase for disk ")) {
+        first_disk = prompt;
+    }
+    if (prompt == first_disk) return "";
+    return prompt;
+}
+
+fun show_field() {
+    visible = Math.Min(max_dots, count);
+    field.SetOpacity(field_opacity);
+    hint.SetOpacity((dialog == "password" && count == 0 && request == "") * field_opacity);
+    arrow.SetOpacity(dialog == "password" && count > 0);
+    for (i = 0; i < max_dots; i++) dots[i].SetOpacity(i < visible);
+    insertion = origin + Math.Int(visible * 26.25 * scale);
+    reply.SetOpacity(0);
+    if (dialog == "question" && answer != "") {
+        typed = label(answer, 26, px(445));
+        reply.SetImage(typed);
+        reply.SetPosition(origin, Math.Int(axis - typed.GetHeight() / 2), 6);
+        reply.SetOpacity(1);
+        insertion = origin + typed.GetWidth() + px(5);
+    }
+    cursor.SetX(insertion);
+    cursor.SetOpacity(field_opacity);
+}
+
+fun show_prompt() {
+    track.SetOpacity(0);
+    fill.SetOpacity(0);
+    cap.SetOpacity(0);
+    caption(prompt_label, request, axis + px(98));
+    show_field();
+}
+
+fun password(prompt, bullets) {
+    prompt = disk_caption(prompt);
+    if (bullets > 0) field_opacity = 1;
+    changed = dialog != "password" || prompt != request;
+    dialog = "password";
+    request = prompt;
+    count = bullets;
+    if (changed) show_prompt();
+    else show_field();
+}
+
+fun question(prompt, entry) {
+    field_opacity = 1;
+    dialog = "question";
+    request = prompt;
+    answer = entry;
+    count = 0;
+    show_prompt();
+}
+
+fun message(text) {
+    notice = text;
+    caption(message_label, text, axis - px(110));
+}
+
+fun hide_message(text) {
+    if (notice == text || !text) message("");
+}
+
+# Start at the root transition. Submitting a password alone proves nothing.
+ready = 0;
+estimate = 0;
+baseline = 0;
+target = 0;
+shown = 0;
+painted = -1;
+
+fun draw_bar() {
+    if (!ready || dialog != "none") return;
+    track.SetOpacity(1);
+    length = Math.Int(shown * bar_width);
+    if (length < bar_height) return;
+    if (length != painted) {
+        # Move the rounded right end without stretching the corners.
+        body = length - end_width;
+        fill.SetImage(ink.Crop(0, 0, body, bar_height));
+        cap.SetX(bar_left + body);
+        painted = length;
+    }
+    fill.SetOpacity(1);
+    cap.SetOpacity(1);
+}
+
+fun normal() {
+    dialog = "none";
+    count = 0;
+    request = "";
+    answer = "";
+    field_opacity = 0;
+    field.SetOpacity(0);
+    cursor.SetOpacity(0);
+    arrow.SetOpacity(0);
+    hint.SetOpacity(0);
+    reply.SetOpacity(0);
+    prompt_label.SetOpacity(0);
+    for (i = 0; i < max_dots; i++) dots[i].SetOpacity(0);
+    draw_bar();
+}
+
+fun root_mounted() {
+    if (ready || Plymouth.GetMode() != "boot") return;
+    ready = 1;
+    baseline = Math.Min(estimate, 0.99);
+    draw_bar();
+}
+
+fun progress(seconds, fraction) {
+    estimate = Math.Clamp(fraction, 0, 1);
+    if (!ready || Plymouth.GetMode() != "boot") return;
+    # Expand small post-mount changes on fast boots. No timer runs ahead
+    # when Plymouth stops updating its estimate.
+    remaining = Math.Max(0, (estimate - baseline) / (1 - baseline));
+    target = Math.Max(target, remaining / (0.08 + 0.92 * remaining));
+}
+
+fun update(percent) {
+    ready = 1;
+    target = Math.Max(target, Math.Clamp(percent / 100, 0, 1));
+}
+
+fun layout() {
+    global.screen_w = Window.GetWidth();
+    global.screen_h = Window.GetHeight();
+    global.center = Window.GetX() + screen_w / 2;
+    global.axis = Window.GetY() + Math.Int(screen_h * 0.9);
+    global.scale = Math.Max(0.4, Math.Min(screen_w / 3840, screen_h / 2160));
+
+    mark = asset("arch");
+    global.logo = place(mark, center - mark.GetWidth() / 2, Window.GetY() + screen_h / 2, 1);
+    logo.SetOpacity(1);
+
+    rail = asset("track");
+    global.ink = asset("fill");
+    global.bar_width = rail.GetWidth();
+    global.bar_height = rail.GetHeight();
+    global.bar_left = Math.Int(center - bar_width / 2);
+    global.end_width = Math.Int((bar_height + 1) / 2);
+    global.track = place(rail, bar_left, axis, 2);
+    global.fill = place(ink, bar_left, axis, 3);
+    global.cap = place(ink.Crop(bar_width - end_width, 0, end_width, bar_height), bar_left, axis, 3);
+    painted = -1;
+
+    box = asset("field");
+    left = Math.Int(center - box.GetWidth() / 2);
+    global.origin = left + px(41);
+    global.field = place(box, left, axis, 4);
+    global.hint = place(asset("hint"), origin + px(10), axis, 5);
+    global.arrow = place(asset("arrow"), left + box.GetWidth() - px(80), axis, 5);
+    global.cursor = place(asset("cursor"), origin, axis, 6);
+    dot = asset("dot");
+    for (i = 0; i < max_dots; i++) {
+        global.dots[i] = place(dot, origin + Math.Int(i * 26.25 * scale), axis, 5);
+    }
+    global.reply = Sprite();
+    global.prompt_label = Sprite();
+    global.message_label = Sprite();
+    message(notice);
+    if (dialog != "none") show_prompt();
+    else draw_bar();
+}
+
+fun refresh() {
+    if (Window.GetWidth() != screen_w || Window.GetHeight() != screen_h) layout();
+    if (dialog == "password" && field_opacity < 1) {
+        field_opacity = Math.Min(1, field_opacity + 0.2);
+        show_field();
+    }
+    if (!ready || dialog != "none" || shown >= target) return;
+    # Smooth abrupt changes in the estimate without adding a boot delay.
+    shown = Math.Min(target, shown + 0.018);
+    draw_bar();
+}
+
+fun quit() {
+    shown = 1;
+    draw_bar();
+}
+
+layout();
+Plymouth.SetRefreshFunction(refresh);
+Plymouth.SetBootProgressFunction(progress);
+Plymouth.SetRootMountedFunction(root_mounted);
+Plymouth.SetSystemUpdateFunction(update);
+Plymouth.SetDisplayNormalFunction(normal);
+Plymouth.SetDisplayPasswordFunction(password);
+Plymouth.SetDisplayQuestionFunction(question);
+Plymouth.SetDisplayMessageFunction(message);
+Plymouth.SetHideMessageFunction(hide_message);
+Plymouth.SetQuitFunction(quit);

@@ -1,0 +1,64 @@
+# Segue
+
+A monochrome [Plymouth](https://www.freedesktop.org/wiki/Software/Plymouth/) theme for Arch Linux. The white Arch mark stays still as the disk password field gives way to a progress bar. Pairs with [Segue for rEFInd](https://github.com/irisblur17/refind-segue) and can also be used on its own.
+
+![Segue in Plymouth, from the Arch mark through disk unlock to boot progress](preview/segue.gif)
+
+[Download ZIP](https://github.com/irisblur17/plymouth-segue/archive/refs/heads/main.zip) · [Install](#install) · [4K screenshots](#disk-unlock) · [Credits](#credits)
+
+## Disk unlock
+
+The password field and progress bar share the same center line, 10% of the screen height from the bottom. Select a detail to open the full 3840 × 2160 frame.
+
+| Waiting for input | Typing | Starting Linux |
+| :---: | :---: | :---: |
+| [![Password field](preview/field.png)](preview/unlock.png) | [![Password dots and arrow](preview/entry.png)](preview/typing.png) | [![Boot progress](preview/bar.png)](preview/progress.png) |
+
+- **Press Enter to submit.** The arrow is a keyboard cue. Plymouth handles the password and gives Segue a dot count. The field displays up to 15 dots without limiting input.
+- **Retries and extra prompts.** Segue shortens the first standard English systemd disk prompt to “Enter Disk Password”. Other disks, PIN requests and custom prompts keep their own text. Set `show_disk_name = 1;` in [segue.script](segue/segue.script) to keep the first disk name too.
+- **Boot progress.** The bar starts when Plymouth reports the root filesystem transition, including on systems without a password prompt. It smooths Plymouth’s estimate and gives small early changes more space. It can pause or finish quickly. If the initramfs sends no root event, the logo stays on screen until handoff.
+
+The screenshots come from Plymouth 26.134.222 running in a diskless QEMU guest at 4K with 1× scaling. The animation condenses captured frames from a simulated unlock. The theme ends when Plymouth exits. Your login screen and wallpaper stay yours.
+
+## Install
+
+These instructions assume [Plymouth is already working on Arch Linux](https://wiki.archlinux.org/title/Plymouth) with mkinitcpio and the `script` plugin. On encrypted systems, verify that you can unlock with the existing theme first. Keep a working boot entry or rescue medium available.
+
+1. Download the ZIP above and open the extracted folder, or clone the repository.
+
+   ```sh
+   git clone https://github.com/irisblur17/plymouth-segue.git
+   cd plymouth-segue
+   ```
+
+2. Note the current theme name for rollback, then install the files. The PNGs are ready to use.
+
+   ```sh
+   plymouth-set-default-theme
+   sudo install -d /usr/share/plymouth/themes/segue
+   sudo install -m 0644 segue/* /usr/share/plymouth/themes/segue/
+   ```
+
+3. Select Segue and rebuild the initramfs. Check the build output before rebooting.
+
+   ```sh
+   sudo plymouth-set-default-theme -R segue
+   ```
+
+To update the theme or apply a local edit, repeat steps 2 and 3. The theme does not configure encryption, kernel arguments or boot entries.
+
+### Restore the previous theme
+
+Replace `PREVIOUS_THEME` with the name you saved. Run `plymouth-set-default-theme --list` to see installed themes.
+
+```sh
+sudo plymouth-set-default-theme -R PREVIOUS_THEME
+```
+
+## Credits
+
+The layout follows [Segue for rEFInd](https://github.com/irisblur17/refind-segue). Apple's [startup screen](https://support.apple.com/en-us/102535) and [login window](https://support.apple.com/en-us/102633) inspired the low placement of the controls.
+
+The original script and artwork are [MIT licensed](LICENSE). The [Arch Linux mark](https://archlinux.org/art/) is rendered in white using the same path as the rEFInd theme. Arch Linux and its logo are trademarks of the Arch Linux project and remain subject to its [trademark policy](https://terms.archlinux.org/docs/trademark-policy/). Segue is an independent community theme.
+
+The password hint uses [Inter](https://rsms.me/inter/) by Rasmus Andersson. To regenerate the PNGs from [the SVG sources](artwork/), install librsvg, fontconfig and Inter, then run `sh render.sh`. See [testing notes](TESTING.md) for the boot checks.
