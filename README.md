@@ -4,7 +4,7 @@ A monochrome [Plymouth](https://www.freedesktop.org/wiki/Software/Plymouth/) the
 
 ![Segue in Plymouth, from the Arch mark through disk unlock to boot progress](preview/segue.gif)
 
-[Download ZIP](https://github.com/irisblur17/plymouth-segue/archive/refs/heads/main.zip) · [Install](#install) · [4K screenshots](#disk-unlock) · [Credits](#credits)
+[Download ZIP](https://github.com/irisblur17/plymouth-segue/archive/refs/heads/main.zip) · [Install](#install) · [4K screenshots](#disk-unlock) · [Why Segue](#why-segue) · [Credits](#credits)
 
 ## Disk unlock
 
@@ -55,10 +55,14 @@ Replace `PREVIOUS_THEME` with the name you saved. Run `plymouth-set-default-them
 sudo plymouth-set-default-theme -R PREVIOUS_THEME
 ```
 
+## Why Segue
+
+Segue started with a white Lenovo logo on a black screen. We wanted to carry that quiet, solid feel from power-on through [the boot picker](https://github.com/irisblur17/refind-segue) and disk unlock, all the way to the login screen.
+
+Apple’s [Mac startup screen](https://support.apple.com/en-us/102535) inspired the fixed logo and the single progress bar beneath it. The [Mac login window](https://support.apple.com/en-us/102633) informed the password field. In Segue, the bar appears right where you typed your password, so your eyes can stay in one place.
+
 ## Credits
 
-The layout follows [Segue for rEFInd](https://github.com/irisblur17/refind-segue). Apple's [startup screen](https://support.apple.com/en-us/102535) and [login window](https://support.apple.com/en-us/102633) inspired the low placement of the controls.
-
-The original script and artwork are [MIT licensed](LICENSE). The [Arch Linux mark](https://archlinux.org/art/) is rendered in white using the same path as the rEFInd theme. Arch Linux and its logo are trademarks of the Arch Linux project and remain subject to its [trademark policy](https://terms.archlinux.org/docs/trademark-policy/). Segue is an independent community theme.
+The original script and artwork are [MIT licensed](LICENSE). The [Arch Linux mark](https://archlinux.org/art/) is rendered in white using the same path as the rEFInd theme. Arch Linux and its logo are trademarks of the Arch Linux project and remain subject to its [trademark policy](https://terms.archlinux.org/docs/trademark-policy/). Segue is an independent community theme, unaffiliated with Apple, Lenovo or the Arch Linux project.
 
 The password hint uses [Inter](https://rsms.me/inter/) by Rasmus Andersson. To regenerate the PNGs from [the SVG sources](artwork/), install librsvg, fontconfig and Inter, then run `sh render.sh`. See [testing notes](TESTING.md) for the boot checks.
