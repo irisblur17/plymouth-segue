@@ -1,5 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24">
-  <circle cx="12" cy="12" r="11.2" fill="#f7f7f8"/>
-  <path d="M6.8 12h10.1M12.7 7.65 17.1 12l-4.4 4.35" stroke="#161618"
-        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 42 42">
+  <!-- Material Symbols Rounded, arrow_forward, Google LLC, Apache-2.0. Scaled and recolored for Segue. -->
+  <path fill="#eeeeee" d="M30.533 22.25H15.917Q15.4 22.25 15.033 21.883Q14.667 21.517 14.667 21Q14.667 20.483 15.033 20.117Q15.4 19.75 15.917 19.75H30.533L24.1 13.317Q23.717 12.933 23.725 12.433Q23.733 11.933 24.117 11.55Q24.5 11.183 25 11.175Q25.5 11.167 25.883 11.55L34.45 20.117Q34.633 20.3 34.725 20.525Q34.817 20.75 34.817 21Q34.817 21.25 34.725 21.475Q34.633 21.7 34.45 21.883L25.883 30.45Q25.517 30.817 25.008 30.817Q24.5 30.817 24.117 30.45Q23.733 30.067 23.733 29.558Q23.733 29.05 24.117 28.667Z"/>
 </svg>

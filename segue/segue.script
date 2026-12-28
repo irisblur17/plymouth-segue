@@ -44,9 +44,37 @@ count = 0;
 answer = "";
 notice = "";
 max_dots = 15;
+dot_pitch = 18;
 field_opacity = 0;
 first_disk = "";
 show_disk_name = 0;
+
+# Preview profiles: segue, dms, mac, windows. A zero timeout keeps blinking.
+caret_style = "mac";
+period_ms = 1000;
+timeout_ms = 0;
+if (caret_style == "dms") {
+    period_ms = 1200;
+    timeout_ms = 10000;
+} else if (caret_style == "windows") {
+    period_ms = 1060;
+    timeout_ms = 5000;
+}
+idle_ms = 0;
+caret_alpha = 1;
+
+fun caret_opacity() {
+    if (timeout_ms > 0 && idle_ms >= timeout_ms) return 1;
+    phase = idle_ms - Math.Int(idle_ms / period_ms) * period_ms;
+    if (caret_style != "mac") return (phase < period_ms / 2);
+    # Each step lasts two nominal 20 ms refreshes in either direction.
+    step_ms = 40;
+    fade_ms = 4 * step_ms;
+    if (phase < 500) return 1;
+    if (phase < 500 + fade_ms) return 1 - Math.Int((phase - 500) / step_ms) / 4;
+    if (phase < period_ms - fade_ms) return 0;
+    return Math.Int((phase - (period_ms - fade_ms)) / step_ms) / 4;
+}
 
 fun starts_with(text, prefix) {
     for (offset = 0; String(prefix).CharAt(offset); offset++) {
@@ -70,25 +98,26 @@ fun show_field() {
     visible = Math.Min(max_dots, count);
     field.SetOpacity(field_opacity);
     hint.SetOpacity((dialog == "password" && count == 0 && request == "") * field_opacity);
-    arrow.SetOpacity(dialog == "password" && count > 0);
+    arrow_opacity = 0.46;
+    if (count > 0) arrow_opacity = 1;
+    arrow.SetOpacity((dialog == "password") * arrow_opacity * field_opacity);
     for (i = 0; i < max_dots; i++) dots[i].SetOpacity(i < visible);
-    insertion = origin + Math.Int(visible * 26.25 * scale);
+    insertion = origin + Math.Int(visible * dot_pitch * scale);
     reply.SetOpacity(0);
     if (dialog == "question" && answer != "") {
-        typed = label(answer, 26, px(445));
+        typed = label(answer, 19, px(322));
         reply.SetImage(typed);
         reply.SetPosition(origin, Math.Int(axis - typed.GetHeight() / 2), 6);
         reply.SetOpacity(1);
         insertion = origin + typed.GetWidth() + px(5);
     }
     cursor.SetX(insertion);
-    cursor.SetOpacity(field_opacity);
+    cursor.SetOpacity(field_opacity * caret_alpha);
 }
 
 fun show_prompt() {
     track.SetOpacity(0);
     fill.SetOpacity(0);
-    cap.SetOpacity(0);
     caption(prompt_label, request, axis + px(98));
     show_field();
 }
@@ -97,6 +126,10 @@ fun password(prompt, bullets) {
     prompt = disk_caption(prompt);
     if (bullets > 0) field_opacity = 1;
     changed = dialog != "password" || prompt != request;
+    if (changed || count != bullets) {
+        idle_ms = 0;
+        caret_alpha = 1;
+    }
     dialog = "password";
     request = prompt;
     count = bullets;
@@ -106,6 +139,7 @@ fun password(prompt, bullets) {
 
 fun question(prompt, entry) {
     field_opacity = 1;
+    caret_alpha = 1;
     dialog = "question";
     request = prompt;
     answer = entry;
@@ -136,14 +170,11 @@ fun draw_bar() {
     length = Math.Int(shown * bar_width);
     if (length < bar_height) return;
     if (length != painted) {
-        # Move the rounded right end without stretching the corners.
-        body = length - end_width;
-        fill.SetImage(ink.Crop(0, 0, body, bar_height));
-        cap.SetX(bar_left + body);
+        # A straight cut keeps the moving edge flat and preserves the outer corners.
+        fill.SetImage(ink.Crop(0, 0, length, bar_height));
         painted = length;
     }
     fill.SetOpacity(1);
-    cap.SetOpacity(1);
 }
 
 fun normal() {
@@ -198,23 +229,21 @@ fun layout() {
     global.ink = asset("fill");
     global.bar_width = rail.GetWidth();
     global.bar_height = rail.GetHeight();
-    global.bar_left = Math.Int(center - bar_width / 2);
-    global.end_width = Math.Int((bar_height + 1) / 2);
+    bar_left = Math.Int(center - bar_width / 2);
     global.track = place(rail, bar_left, axis, 2);
     global.fill = place(ink, bar_left, axis, 3);
-    global.cap = place(ink.Crop(bar_width - end_width, 0, end_width, bar_height), bar_left, axis, 3);
     painted = -1;
 
     box = asset("field");
     left = Math.Int(center - box.GetWidth() / 2);
-    global.origin = left + px(41);
+    global.origin = left + px(29);
     global.field = place(box, left, axis, 4);
-    global.hint = place(asset("hint"), origin + px(10), axis, 5);
-    global.arrow = place(asset("arrow"), left + box.GetWidth() - px(80), axis, 5);
+    global.hint = place(asset("hint"), origin + px(7), axis, 5);
+    global.arrow = place(asset("arrow"), left + box.GetWidth() - px(53), axis, 5);
     global.cursor = place(asset("cursor"), origin, axis, 6);
     dot = asset("dot");
     for (i = 0; i < max_dots; i++) {
-        global.dots[i] = place(dot, origin + Math.Int(i * 26.25 * scale), axis, 5);
+        global.dots[i] = place(dot, origin + Math.Int(i * dot_pitch * scale), axis, 5);
     }
     global.reply = Sprite();
     global.prompt_label = Sprite();
@@ -226,9 +255,17 @@ fun layout() {
 
 fun refresh() {
     if (Window.GetWidth() != screen_w || Window.GetHeight() != screen_h) layout();
-    if (dialog == "password" && field_opacity < 1) {
-        field_opacity = Math.Min(1, field_opacity + 0.2);
-        show_field();
+    if (dialog == "password" && (!timeout_ms || idle_ms < timeout_ms)) {
+        # The script plugin targets 50 refreshes/s. Redraw only on changes.
+        idle_ms += 20;
+        next_alpha = caret_opacity();
+        if (field_opacity < 1) {
+            field_opacity = Math.Min(1, field_opacity + 0.2);
+            show_field();
+        } else if (caret_alpha != next_alpha) {
+            caret_alpha = next_alpha;
+            cursor.SetOpacity(caret_alpha);
+        }
     }
     if (!ready || dialog != "none" || shown >= target) return;
     # Smooth abrupt changes in the estimate without adding a boot delay.
