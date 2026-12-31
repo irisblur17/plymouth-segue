@@ -9,3 +9,6 @@ fi
 for source in artwork/*.svg; do
     rsvg-convert --output "segue/$(basename "$source" .svg).png" "$source"
 done
+for source in artwork/logos/*.svg; do
+    rsvg-convert --output "logos/$(basename "$source" .svg).png" "$source"
+done

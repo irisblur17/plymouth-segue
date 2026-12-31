@@ -221,7 +221,7 @@ fun layout() {
     global.axis = Window.GetY() + Math.Int(screen_h * 0.9);
     global.scale = Math.Max(0.4, Math.Min(screen_w / 3840, screen_h / 2160));
 
-    mark = asset("arch");
+    mark = asset("logo");
     global.logo = place(mark, center - mark.GetWidth() / 2, Window.GetY() + screen_h / 2, 1);
     # Keep normal shutdown and reboot black without suppressing prompts or messages.
     mode = Plymouth.GetMode();

@@ -1,10 +1,10 @@
-# Segue
+# Segue for Plymouth
 
-A monochrome [Plymouth](https://www.freedesktop.org/wiki/Software/Plymouth/) theme for Arch Linux. The white Arch mark stays still as the disk password field gives way to a progress bar. Use it on its own or pair it with [Segue for GRUB](https://github.com/irisblur17/grub-segue) or [Segue for rEFInd](https://github.com/irisblur17/refind-segue).
+A monochrome [Plymouth](https://www.freedesktop.org/wiki/Software/Plymouth/) theme with a choice of 16 white Linux logos. Your logo stays centered as the disk password field gives way to a progress bar. Use it on its own or pair it with [Segue for GRUB](https://github.com/irisblur17/grub-segue) or [Segue for rEFInd](https://github.com/irisblur17/refind-segue).
 
 ![Segue in Plymouth, from the Arch mark through disk unlock to boot progress](preview/segue.gif)
 
-[Download ZIP](https://github.com/irisblur17/plymouth-segue/archive/refs/heads/main.zip) · [Install](#install) · [4K screenshots](#disk-unlock) · [Why Segue](#why-segue) · [Credits](#credits)
+[Download ZIP](https://github.com/irisblur17/plymouth-segue/archive/refs/heads/main.zip) · [Logos](#choose-a-logo) · [Install](#install) · [4K screenshots](#disk-unlock) · [Why Segue](#why-segue) · [Credits](#credits)
 
 ## Disk unlock
 
@@ -17,43 +17,46 @@ The password field and progress bar share the same center line, 10% of the scree
 - **Press Enter to submit.** The compact field accepts input as soon as it appears. The caret blinks softly and the arrow brightens as you type. Plymouth handles the password and gives Segue a dot count. The field displays up to 15 dots without limiting input.
 - **Retries and extra prompts.** Segue shortens the first standard English systemd disk prompt to “Enter Disk Password”. Other disks, PIN requests and custom prompts keep their own text. Set `show_disk_name = 1;` in [segue.script](segue/segue.script) to keep the first disk name too.
 - **Boot progress.** The bar starts when Plymouth reports the root filesystem transition, including on systems without a password prompt. The fill has a flat leading edge and the track has rounded ends. Segue smooths Plymouth’s estimate and gives small early changes more space. It can pause or finish quickly. If the initramfs sends no root event, the logo stays on screen until handoff.
+- **Shutdown and restart.** The screen stays black while Segue is active. Plymouth can still show prompts and messages. Press Esc to toggle the details view while Plymouth is responding.
 
 The screenshots come from Plymouth 26.134.222 running in a diskless QEMU guest at 4K with 1× scaling. The animation condenses captured frames from a simulated unlock. The theme ends when Plymouth exits. Your login screen and wallpaper stay yours.
 
+## Choose a logo
+
+Arch is the default. Use `linux` for Tux or choose a distribution below. The labels are the exact names accepted by `./install.sh`. All choices share the same unlock field, progress bar and black shutdown screen.
+
+![Arch, CachyOS, Debian, elementary, EndeavourOS, Fedora, Gentoo, Linux, Linux Mint, Manjaro, NixOS, openSUSE, Pop!_OS, Ubuntu, Void Linux and Zorin OS](preview/logos.png)
+
 ## Install
 
-These instructions assume [Plymouth is already working on Arch Linux](https://wiki.archlinux.org/title/Plymouth) with mkinitcpio and the `script` plugin. On encrypted systems, verify that you can unlock with the existing theme first. Keep a working boot entry or rescue medium available.
+Start with a working Plymouth setup and the `script` plugin. On encrypted systems, check that you can unlock with your current theme and keep a recovery option available.
 
-1. Download the ZIP above and open the extracted folder, or clone the repository.
+1. Download the ZIP and open the extracted directory, or clone the repository.
 
    ```sh
    git clone https://github.com/irisblur17/plymouth-segue.git
    cd plymouth-segue
    ```
 
-2. Note the current theme name for rollback, then install the files. The PNGs are ready to use.
+2. List the logos and install one. Replace `fedora` with your choice or omit it for Arch.
+
+   ```sh
+   ./install.sh --list
+   sudo ./install.sh fedora
+   ```
+
+   The installer copies the theme and one logo to `/usr/share/plymouth/themes/segue/`. It leaves your active theme, boot entries and initramfs alone. For packaging, use an absolute staging directory such as `DESTDIR="$pkgdir" ./install.sh fedora`.
+
+3. Select `segue` and rebuild the initramfs using your distribution’s Plymouth tools. On [Arch Linux with mkinitcpio](https://wiki.archlinux.org/title/Plymouth), save the first command’s output for rollback.
 
    ```sh
    plymouth-set-default-theme
-   sudo install -d /usr/share/plymouth/themes/segue
-   sudo install -m 0644 segue/* /usr/share/plymouth/themes/segue/
-   ```
-
-3. Select Segue and rebuild the initramfs. Check the build output before rebooting.
-
-   ```sh
    sudo plymouth-set-default-theme -R segue
    ```
 
-To update the theme or apply a local edit, repeat steps 2 and 3. The theme does not configure encryption, kernel arguments or boot entries.
+   Check the rebuild output before rebooting. A logo choice only changes the artwork. Distribution-specific activation steps may differ.
 
-### Restore the previous theme
-
-Replace `PREVIOUS_THEME` with the name you saved. Run `plymouth-set-default-theme --list` to see installed themes.
-
-```sh
-sudo plymouth-set-default-theme -R PREVIOUS_THEME
-```
+To switch logos or update Segue, repeat steps 2 and 3 with the desired logo. To restore your previous theme on Arch, run `sudo plymouth-set-default-theme -R PREVIOUS_THEME` with the name you saved.
 
 ## Why Segue
 
@@ -63,8 +66,6 @@ Apple’s [Mac startup screen](https://support.apple.com/en-us/102535) inspired 
 
 ## Credits
 
-The original script and artwork are [MIT licensed](LICENSE). The [Arch Linux mark](https://archlinux.org/art/) is rendered in white using the same path as the rEFInd theme. Arch Linux and its logo are trademarks of the Arch Linux project and remain subject to its [trademark policy](https://terms.archlinux.org/docs/trademark-policy/). Segue is an independent community theme, unaffiliated with Apple, Lenovo or the Arch Linux project.
+The [MIT license](LICENSE) covers the original theme code and artwork. See [artwork credits and licenses](CREDITS.md) for the distribution logos, font and arrow. Segue is an independent community project.
 
-The password hint uses [Inter](https://rsms.me/inter/) by Rasmus Andersson. The forward arrow comes from Google’s [Material Symbols Rounded](https://fonts.google.com/icons?selected=Material+Symbols+Rounded:arrow_forward), scaled and recolored under the [Apache License 2.0](licenses/Material-Symbols-Apache-2.0.txt).
-
-To regenerate the PNGs from [the SVG sources](artwork/), install librsvg, fontconfig and Inter, then run `sh render.sh`. See [testing notes](TESTING.md) for the boot checks.
+To regenerate the PNGs from the [SVG sources](artwork/), install librsvg, fontconfig and Inter, then run `sh render.sh`. See [testing notes](TESTING.md) for installation checks and the VM preview steps.
