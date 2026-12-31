@@ -223,7 +223,9 @@ fun layout() {
 
     mark = asset("arch");
     global.logo = place(mark, center - mark.GetWidth() / 2, Window.GetY() + screen_h / 2, 1);
-    logo.SetOpacity(1);
+    # Keep normal shutdown and reboot black without suppressing prompts or messages.
+    mode = Plymouth.GetMode();
+    logo.SetOpacity(mode != "shutdown" && mode != "reboot");
 
     rail = asset("track");
     global.ink = asset("fill");
