@@ -1,16 +1,31 @@
-# Testing Segue
+# Testing Segue for Plymouth
 
-The previews use the Arch Linux Plymouth package (26.134.222-3), the script plugin, QEMU with OVMF, and a temporary initramfs. The guest has no disk or network. Use a synthetic password request and a simulated root transition to test boot behavior. This exercises the renderer and keyboard path without performing a real LUKS unlock.
+Run the installer checks without root. Use a disposable guest for the graphical checks. Dummy input exercises Plymouth’s keyboard and rendering paths without unlocking a real encrypted volume.
 
 ## Check the installer
 
-Run `./tests/install.sh` from the repository root. It uses a temporary `DESTDIR`, checks the default theme, switches through every logo and rejects invalid choices. It needs no root access.
+From the repository root, run the test, then stage a theme if you want to inspect its files.
 
-To inspect a particular installation, run `DESTDIR="$PWD/stage" ./install.sh debian` and look in `stage/usr/share/plymouth/themes/segue/`. Only `logo.png` should change when switching logos. Copy the staged directory to the same path under the guest root.
+```sh
+./tests/install.sh
+stage=$(mktemp -d)
+DESTDIR="$stage" ./install.sh debian
+ls "$stage/usr/share/plymouth/themes/segue/"
+```
 
-## Reproduce the sequence
+The test uses its own temporary directory. It checks the default installation, all 16 logo choices, switching back to Arch and rejection of invalid names. Only `logo.png` should differ between choices. Packagers can use an absolute staging path such as `DESTDIR="$pkgdir" ./install.sh fedora`.
 
-Run these commands **only in a disposable guest initramfs** with Segue selected in the guest's `plymouthd.conf`, a graphical console, the `splash` kernel parameter, and no running Plymouth daemon. Use a separate serial console to issue the commands. Enter dummy characters on the graphical console. The password responses go to `/dev/null`.
+## Prepare a disposable guest
+
+The [gallery](GALLERY.md) uses the Arch Linux Plymouth package (26.134.222-3), QEMU with OVMF and a temporary initramfs. The guest has no disk or network.
+
+1. Include Plymouth, its `script` plugin, a suitable graphics renderer and fonts in the guest. Copy the staged `usr/share/plymouth/themes/segue/` directory into the same location in the guest.
+2. Set `Theme=segue` under `[Daemon]` in the guest’s `/etc/plymouth/plymouthd.conf`. Use `DeviceScale=1` and `ShowDelay=0` to match the captures.
+3. Boot with `splash`, a graphical console on `tty1` and a separate serial console. Start with no running Plymouth daemon.
+
+## Test disk unlock and boot
+
+**Run these commands only in the guest’s serial console.** Type dummy characters on the graphical console and press Enter when prompted. The commands discard the replies.
 
 ```sh
 plymouthd --mode=boot --tty=/dev/tty1 --graphical-boot --ignore-serial-consoles
@@ -27,30 +42,46 @@ plymouth ask-question --prompt='Continue boot? [y/N]' >/dev/null
 plymouth quit
 ```
 
-## Checks
+| Action | Expected result |
+| --- | --- |
+| Wait at the first prompt | The logo stays centered. The field fades in and the caret blinks. |
+| Type, then erase all input | The caret becomes visible on input. When empty, the hint returns and the arrow dims. |
+| Type more than 15 characters | The field shows 15 dots and the caret stays clear of the arrow. |
+| Submit the first reply | The simulated retry shows a message and an empty field. Try a different disk or PIN prompt to check its caption. |
+| Signal the root transition | The bar appears. Its leading edge moves right or stays still. |
+| Ask a question | The field temporarily replaces the bar and displays the typed reply. |
 
-- The white mark stays centered. The first prompt fades in at 90% of screen height.
-- Type a few characters and backspace to zero. The dots disappear, the arrow dims and the hint returns. Check that the caret blinks while idle and becomes visible again on input. More than 15 characters leave the cursor clear of the arrow.
-- The retry shows the message with an empty field. A different disk prompt or PIN prompt displays its own caption.
-- The bar appears only after the root transition. Its flat edge moves right and never retreats. A question temporarily replaces it and shows the typed reply.
-- Repeat without the password requests or messages. Boot progress should still appear.
+Repeat in a fresh guest without the password or message commands. The root transition should still bring up the bar.
 
-## Shutdown and reboot
+## Test shutdown and reboot
 
-In separate fresh guests, start Plymouth with `--mode=shutdown` and `--mode=reboot` in place of `--mode=boot`. After `plymouth show-splash`, the screen should stay black. Send `plymouth display-message --text='Diagnostic test'`, check that the message appears, then clear it with `plymouth hide-message --text='Diagnostic test'`. The screen should return to black.
+Start a fresh guest for each mode. Replace `--mode=boot` in the `plymouthd` command with `--mode=shutdown` or `--mode=reboot`. Run each command separately and inspect the screen after each step.
+
+```sh
+plymouth show-splash
+plymouth display-message --text='Diagnostic test'
+plymouth hide-message --text='Diagnostic test'
+plymouth quit
+```
+
+Expect a black screen, the diagnostic message, then a black screen again before quitting.
 
 ## Preview captures
 
-We checked the splash at 1920 × 1080, 2560 × 1440 and 3840 × 2160. The README screenshots use 3840 × 2160 with `DeviceScale=1`. The field measures 384 × 64 and the track measures 700 × 15. Both center on y ≈ 1944. Plymouth uses logical pixels, so physical dimensions can vary with scaling.
+The captures cover 1920 × 1080, 2560 × 1440 and 3840 × 2160. At 4K and `DeviceScale=1` the field measures 384 × 64 px and the track measures 700 × 15 px. Both center near y = 1944. Plymouth uses logical pixels, so physical sizes can vary with scaling.
 
-For repeatable progress frames, we submitted dummy input and ran the following commands in the guest before quitting Plymouth. The update callback uses the same bar renderer as boot progress. The GIF condenses the captured frames. Its timing does not measure boot speed.
+To reproduce the progress still, start a fresh boot test and submit the dummy password. Before quitting Plymouth, run the following commands in the guest and let the fill settle.
 
 ```sh
 plymouth change-mode --updates
 plymouth system-update --progress=61
 ```
 
-To rebuild the [logo index](preview/logos.png) after running `sh render.sh`, use ImageMagick with Inter Medium installed.
+The update callback uses the same bar renderer as boot progress. This gives a repeatable frame for each logo. The animations combine stills and condense the timing. Use the full frames to judge proportions.
+
+## Rebuild the artwork
+
+The repository includes ready-to-use PNGs. To regenerate them from [the SVG sources](artwork/), install librsvg, fontconfig and Inter, then run `sh render.sh`. To rebuild the [logo sheet](preview/logos.png), use ImageMagick with Inter Medium installed.
 
 ```sh
 magick montage -background black -fill '#d5d5d5' -font Inter-Medium -pointsize 28 \

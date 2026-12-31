@@ -1,6 +1,6 @@
-# Artwork credits
+# Segue for Plymouth · Artwork credits and licenses
 
-[Segue’s MIT license](LICENSE) covers the original theme code and artwork. Third-party marks and artwork keep their own terms. Names and logos belong to their respective owners. No endorsement is implied.
+The [MIT license](LICENSE) covers Segue’s original theme code and artwork. Third-party marks and artwork keep their own terms. Names and logos belong to their respective owners. No endorsement is implied. [View the logo picker](GALLERY.md#logo-picker).
 
 ## Interface
 

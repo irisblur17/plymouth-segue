@@ -1,71 +1,74 @@
 # Segue for Plymouth
 
-A monochrome [Plymouth](https://www.freedesktop.org/wiki/Software/Plymouth/) theme with a choice of 16 white Linux logos. Your logo stays centered as the disk password field gives way to a progress bar. Use it on its own or pair it with [Segue for GRUB](https://github.com/irisblur17/grub-segue) or [Segue for rEFInd](https://github.com/irisblur17/refind-segue).
+A white logo on black, from disk unlock to Linux startup. The password field gives way to a progress bar in the same spot. Choose from **16 logos**.
 
-![Segue in Plymouth, from the Arch mark through disk unlock to boot progress](preview/segue.gif)
+[![Arch Linux stays centered while a disk password is entered and the progress bar fills](preview/unlock-detail.gif)](GALLERY.md)
 
-[Download ZIP](https://github.com/irisblur17/plymouth-segue/archive/refs/heads/main.zip) · [Logos](#choose-a-logo) · [Install](#install) · [4K screenshots](#disk-unlock) · [Why Segue](#why-segue) · [Credits](#credits)
+[Download ZIP](https://github.com/irisblur17/plymouth-segue/archive/refs/heads/main.zip) · [Install](#install) · [Gallery](GALLERY.md) · [4K boot demo · MP4, 12 s](preview/segue-boot.mp4) · [Troubleshooting](GUIDE.md#troubleshooting)
 
-## Disk unlock
+## Gallery
 
-The password field and progress bar share the same center line, 10% of the screen height from the bottom. Select a detail to open the full 3840 × 2160 frame.
+The animation above zooms in on the unlock sequence. These full-screen captures show the layout at 4K. The QEMU demo uses simulated input and progress.
+
+| Arch Linux · Disk unlock | openSUSE · Boot progress |
+| :---: | :---: |
+| [![Full screen with the Arch logo and password field](preview/typing.png)](preview/typing.png) | [![Full screen with the openSUSE logo and progress bar](preview/gallery/opensuse.png)](preview/gallery/opensuse.png) |
+
+### Details
+
+The bar appears where you typed your password. Open any close-up to see the full Arch Linux screen.
 
 | Waiting for input | Typing | Starting Linux |
 | :---: | :---: | :---: |
-| [![Password field](preview/field.png)](preview/unlock.png) | [![Password dots and arrow](preview/entry.png)](preview/typing.png) | [![Boot progress](preview/bar.png)](preview/progress.png) |
-
-- **Press Enter to submit.** The compact field accepts input as soon as it appears. The caret blinks softly and the arrow brightens as you type. Plymouth handles the password and gives Segue a dot count. The field displays up to 15 dots without limiting input.
-- **Retries and extra prompts.** Segue shortens the first standard English systemd disk prompt to “Enter Disk Password”. Other disks, PIN requests and custom prompts keep their own text. Set `show_disk_name = 1;` in [segue.script](segue/segue.script) to keep the first disk name too.
-- **Boot progress.** The bar starts when Plymouth reports the root filesystem transition, including on systems without a password prompt. The fill has a flat leading edge and the track has rounded ends. Segue smooths Plymouth’s estimate and gives small early changes more space. It can pause or finish quickly. If the initramfs sends no root event, the logo stays on screen until handoff.
-- **Shutdown and restart.** The screen stays black while Segue is active. Plymouth can still show prompts and messages. Press Esc to toggle the details view while Plymouth is responding.
-
-The screenshots come from Plymouth 26.134.222 running in a diskless QEMU guest at 4K with 1× scaling. The animation condenses captured frames from a simulated unlock. The theme ends when Plymouth exits. Your login screen and wallpaper stay yours.
+| [![Empty field with the Enter Disk Password hint](preview/gallery/waiting.png)](preview/unlock.png) | [![Six password dots, a caret and a right arrow](preview/gallery/typing.png)](preview/typing.png) | [![The progress bar with a flat leading edge](preview/gallery/loading.png)](preview/progress.png) |
 
 ## Choose a logo
 
-Arch is the default. Use `linux` for Tux or choose a distribution below. The labels are the exact names accepted by `./install.sh`. All choices share the same unlock field, progress bar and black shutdown screen.
+[![Debian, Fedora, Tux, NixOS, openSUSE and Ubuntu in white](preview/gallery/marks.png)](GALLERY.md#logo-picker)
 
-![Arch, CachyOS, Debian, elementary, EndeavourOS, Fedora, Gentoo, Linux, Linux Mint, Manjaro, NixOS, openSUSE, Pop!_OS, Ubuntu, Void Linux and Zorin OS](preview/logos.png)
+[See all 16 logos and their installer names](GALLERY.md#logo-picker). Arch Linux is the default. Choose `linux` for Tux. Your choice changes only the artwork. Follow the installation steps for the system you run.
 
 ## Install
 
-Start with a working Plymouth setup and the `script` plugin. On encrypted systems, check that you can unlock with your current theme and keep a recovery option available.
+Start with a working [Plymouth](https://www.freedesktop.org/wiki/Software/Plymouth/) setup and its `script` plugin. If your disk is encrypted, verify that you can unlock it with your current theme and keep a recovery option available.
 
-1. Download the ZIP and open the extracted directory, or clone the repository.
+1. Extract the ZIP and open its directory, or clone the repository.
 
    ```sh
    git clone https://github.com/irisblur17/plymouth-segue.git
    cd plymouth-segue
    ```
 
-2. List the logos and install one. Replace `fedora` with your choice or omit it for Arch.
+2. List the logos and copy one theme to `/usr/share/plymouth/themes/segue/`. Replace `fedora` with your choice or omit it for Arch.
 
    ```sh
    ./install.sh --list
    sudo ./install.sh fedora
    ```
 
-   The installer copies the theme and one logo to `/usr/share/plymouth/themes/segue/`. It leaves your active theme, boot entries and initramfs alone. For packaging, use an absolute staging directory such as `DESTDIR="$pkgdir" ./install.sh fedora`.
-
-3. Select `segue` and rebuild the initramfs using your distribution’s Plymouth tools. On [Arch Linux with mkinitcpio](https://wiki.archlinux.org/title/Plymouth), save the first command’s output for rollback.
+3. **Activate Segue and rebuild the initramfs.** The installer only copies files. [Check your setup](GUIDE.md#before-you-reboot) before switching themes. On [Arch Linux with mkinitcpio](https://wiki.archlinux.org/title/Plymouth), save the first command’s output for rollback, then run the second command.
 
    ```sh
    plymouth-set-default-theme
    sudo plymouth-set-default-theme -R segue
    ```
 
-   Check the rebuild output before rebooting. A logo choice only changes the artwork. Distribution-specific activation steps may differ.
+   On other distributions, use your distribution’s theme selector and initramfs tool. Check that the rebuild succeeded before rebooting.
 
-To switch logos or update Segue, repeat steps 2 and 3 with the desired logo. To restore your previous theme on Arch, run `sudo plymouth-set-default-theme -R PREVIOUS_THEME` with the name you saved.
+To **change logos**, repeat steps 2 and 3. To **revert on Arch**, replace `PREVIOUS_THEME` in `sudo plymouth-set-default-theme -R PREVIOUS_THEME` with the name you saved.
+
+## Disk unlock
+
+Type as soon as the field appears and press **Enter** to submit. The field shows up to 15 dots. Longer passwords still work. Plymouth handles the password and passes the theme a dot count.
+
+The bar starts when Plymouth reports the root filesystem mount. It can pause or disappear before it fills. Shutdown and restart stay black while Segue is active, with prompts and messages still available. [How prompts and progress work](GUIDE.md#disk-prompts)
 
 ## Why Segue
 
-Segue started with a white Lenovo logo on a black screen. We wanted to carry that quiet, solid feel from power-on through [the boot picker](https://github.com/irisblur17/grub-segue) and disk unlock, all the way to the login screen.
+The white Lenovo logo at power-on inspired the black background. Apple’s [startup screen](https://support.apple.com/en-us/102535) and [login window](https://support.apple.com/en-us/102633) inspired the steady logo and compact field. We put the bar where you just typed so your eyes can stay in one place.
 
-Apple’s [Mac startup screen](https://support.apple.com/en-us/102535) inspired the fixed logo and the single progress bar beneath it. The [Mac login window](https://support.apple.com/en-us/102633) informed the password field. In Segue, the bar appears right where you typed your password, so your eyes can stay in one place.
+Use Segue on its own or pair it with [Segue for GRUB](https://github.com/irisblur17/grub-segue) or [Segue for rEFInd](https://github.com/irisblur17/refind-segue).
 
 ## Credits
 
-The [MIT license](LICENSE) covers the original theme code and artwork. See [artwork credits and licenses](CREDITS.md) for the distribution logos, font and arrow. Segue is an independent community project.
-
-To regenerate the PNGs from the [SVG sources](artwork/), install librsvg, fontconfig and Inter, then run `sh render.sh`. See [testing notes](TESTING.md) for installation checks and the VM preview steps.
+[Artwork and licenses](CREDITS.md) · [MIT license](LICENSE) · [Testing and capture notes](TESTING.md)
